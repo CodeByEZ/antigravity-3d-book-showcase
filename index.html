@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Chronicles of Antigravity - 3D Book Showcase</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bookCream: '#FAF6F0',
+            bookPaper: '#FFFDF9',
+            bookDark: '#1E293B',
+            bookGold: '#C5A880',
+            bookGoldDark: '#9E8059',
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Outfit', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- PDF.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #FAF6F0;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #C5A880;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9E8059;
+    }
+    /* 3D Interactive Book Cover (Homepage) */
+    .book-wrap {
+      perspective: 1000px;
+      transform-style: preserve-3d;
+    }
+    
+    .book-3d-cover {
+      width: 280px;
+      height: 400px;
+      position: relative;
+      transform-style: preserve-3d;
+      transform: rotateX(10deg) rotateY(-20deg);
+      transition: transform 0.2s ease-out;
+      box-shadow: -10px 10px 20px rgba(0,0,0,0.3);
+    }
+    .book-3d-cover:hover {
+      box-shadow: -20px 20px 30px rgba(0,0,0,0.4);
+    }
+    .book-cover-front {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      border-radius: 2px 8px 8px 2px;
+      transform: translateZ(15px);
+      z-index: 5;
+    }
+    .book-cover-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      background: #1E293B;
+      border-radius: 8px 2px 2px 8px;
+      transform: rotateY(180deg) translateZ(15px);
+      z-index: 1;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+    .book-spine {
+      position: absolute;
+      width: 30px;
+      height: 100%;
+      background: #0f172a;
+      left: -15px;
+      transform: rotateY(-90deg);
+      transform-origin: right;
+      z-index: 4;
+      border-radius: 2px 0 0 2px;
+      box-shadow: inset -5px 0 10px rgba(0,0,0,0.5);
+    }
+    .book-pages-right {
+      position: absolute;
+      width: 25px;
+      height: 98%;
+      background: #f1f5f9;
+      right: -10px;
+      top: 1%;
+      transform: rotateY(90deg);
+      transform-origin: left;
+      z-index: 3;
+      box-shadow: inset 10px 0 10px rgba(0,0,0,0.1);
+      background-image: linear-gradient(90deg, #fff 50%, #e2e8f0 50%);
+      background-size: 2px 100%;
+    }
+    /* 3D Reader CSS (Flipbook) */
+    .reader-perspective {
+      perspective: 2000px;
+    }
+    .flipbook-container {
+      width: 900px;
+      height: 600px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.5s ease;
+    }
+    .flipbook-sheet {
+      position: absolute;
+      width: 50%;
+      height: 100%;
+      right: 0;
+      top: 0;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+      z-index: 2;
+    }
+    .sheet-face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      background: #FFFDF9;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+    .sheet-front {
+      z-index: 2;
+      border-radius: 0 8px 8px 0;
+      border-left: 1px solid rgba(0,0,0,0.1);
+    }
+    .sheet-back {
+      transform: rotateY(180deg);
+      z-index: 1;
+      border-radius: 8px 0 0 8px;
+      border-right: 1px solid rgba(0,0,0,0.1);
+    }
+    .shadow-fold {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 25px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .sheet-front .shadow-fold {
+      left: 0;
+      background: linear-gradient(to right, rgba(0,0,0,0.1), rgba(0,0,0,0));
+    }
+    .sheet-back .shadow-fold {
+      right: 0;
+      background: linear-gradient(to left, rgba(0,0,0,0.1), rgba(0,0,0,0));
+    }
+    /* Hardcover Reader Styling */
+    .hardcover-front {
+      position: absolute;
+      width: 50%;
+      height: 102%;
+      top: -1%;
+      right: 0;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      transition: transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+      z-index: 100;
+      background: #1A2E40;
+      border-radius: 0 10px 10px 0;
+      box-shadow: 5px 5px 15px rgba(0,0,0,0.3);
+      border-left: 3px solid #C5A880;
+    }
+    .hardcover-back {
+      position: absolute;
+      width: 50%;
+      height: 102%;
+      top: -1%;
+      left: 0;
+      background: #1A2E40;
+      border-radius: 10px 0 0 10px;
+      box-shadow: -5px 5px 15px rgba(0,0,0,0.3);
+      z-index: 1;
+      border-right: 3px solid #C5A880;
+    }
+    /* Glassmorphism Classes */
+    .glass {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .glass-dark {
+      background: rgba(30, 41, 59, 0.8);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  </style>
+</head>
+<body class="bg-bookCream text-slate-700 font-sans min-h-screen selection:bg-bookGold/30 selection:text-bookDark overflow-x-hidden">
+  <!-- Header Navigation -->
+  <header class="fixed top-0 left-0 w-full z-40 transition-all duration-300 border-b border-transparent" id="navbar">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2 font-serif text-2xl font-bold text-bookDark tracking-tight">
+        <span class="p-1.5 bg-bookDark text-bookCream rounded-md flex items-center justify-center">
+          <i data-lucide="book-open" class="w-5 h-5"></i>
+        </span>
+        Antigravity<span class="text-bookGold">Press</span>
+      </a>
+      
+      <!-- Desktop Menu -->
+      <nav class="hidden md:flex items-center gap-8 font-medium">
+        <a href="#home" class="hover:text-bookGold transition-colors">Home</a>
+        <a href="#about" class="hover:text-bookGold transition-colors">About Book</a>
+        <a href="#testimonials" class="hover:text-bookGold transition-colors">Reviews</a>
+        <a href="#contact" class="hover:text-bookGold transition-colors">Contact</a>
+        <button onclick="openAdminModal()" class="flex items-center gap-1.5 hover:text-bookGold transition-colors border border-bookDark/20 px-3.5 py-1.5 rounded-full hover:border-bookGold">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span>Admin</span>
+        </button>
+      </nav>
+      <!-- Mobile Menu Button -->
+      <button onclick="toggleMobileMenu()" class="md:hidden p-2 text-bookDark focus:outline-none" aria-label="Toggle menu">
+        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+      </button>
+    </div>
+    <!-- Mobile Dropdown Menu -->
+    <div class="hidden md:hidden w-full bg-bookCream border-b border-bookDark/10 absolute top-full left-0 py-6 px-8 flex flex-col gap-4 shadow-xl glass transition-all" id="mobile-menu">
+      <a href="#home" onclick="toggleMobileMenu()" class="text-lg py-2 hover:text-bookGold transition-colors">Home</a>
+      <a href="#about" onclick="toggleMobileMenu()" class="text-lg py-2 hover:text-bookGold transition-colors">About Book</a>
+      <a href="#testimonials" onclick="toggleMobileMenu()" class="text-lg py-2 hover:text-bookGold transition-colors">Reviews</a>
+      <a href="#contact" onclick="toggleMobileMenu()" class="text-lg py-2 hover:text-bookGold transition-colors">Contact</a>
+      <hr class="border-bookDark/10">
+      <button onclick="toggleMobileMenu(); openAdminModal()" class="w-full flex items-center justify-center gap-2 border border-bookDark px-4 py-2.5 rounded-full hover:bg-bookDark hover:text-bookCream transition-all">
+        <i data-lucide="user" class="w-4 h-4"></i>
+        <span>Admin Panel</span>
+      </button>
+    </div>
+  </header>
+  <!-- Hero Section -->
+  <section id="home" class="min-h-screen pt-28 pb-16 flex items-center max-w-7xl mx-auto px-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center w-full">
+      
+      <!-- Text Description (Left) -->
+      <div class="lg:col-span-7 flex flex-col justify-center text-center lg:text-left">
+        <div class="inline-flex items-center gap-2 bg-bookGold/15 text-bookGoldDark px-4 py-1.5 rounded-full self-center lg:self-start mb-6 font-medium text-sm">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>Featured E-Book of the Year</span>
+        </div>
+        <h1 class="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-bookDark leading-tight tracking-tight mb-4" id="hero-title">
+          The Chronicles of Antigravity
+        </h1>
+        <p class="text-lg sm:text-xl font-serif italic text-slate-500 mb-6" id="hero-author">
+          By A. G. Rider
+        </p>
+        <p class="text-slate-600 text-lg leading-relaxed max-w-2xl mx-auto lg:mx-0 mb-8" id="hero-desc">
+          Embark on a mind-bending journey exploring physical laws, computational horizons, and the boundaries of engineering. A beautifully crafted guide designed to inspire the next generation of software architects and dreamers alike.
+        </p>
+        <!-- Stats Grid -->
+        <div class="grid grid-cols-3 gap-6 py-6 border-y border-bookDark/10 mb-8 max-w-lg mx-auto lg:mx-0">
+          <div class="text-center lg:text-left">
+            <p class="text-2xl sm:text-3xl font-bold text-bookDark font-serif" id="stat-pages">320</p>
+            <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold mt-1">Pages</p>
+          </div>
+          <div class="text-center lg:text-left border-x border-bookDark/10">
+            <p class="text-2xl sm:text-3xl font-bold text-bookDark font-serif" id="stat-downloads">0</p>
+            <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold mt-1">Downloads</p>
+          </div>
+          <div class="text-center lg:text-left">
+            <p class="text-2xl sm:text-3xl font-bold text-bookDark font-serif" id="stat-category">Engineering</p>
+            <p class="text-xs text-slate-400 uppercase tracking-widest font-semibold mt-1">Category</p>
+          </div>
+        </div>
+        <!-- Call to Actions -->
+        <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
+          <button onclick="openReader()" class="flex items-center justify-center gap-2 bg-bookDark text-bookCream hover:bg-bookGoldDark px-8 py-4 rounded-full shadow-lg hover:shadow-xl font-medium tracking-wide transition-all transform hover:-translate-y-0.5 group">
+            <i data-lucide="book-open" class="w-5 h-5 group-hover:rotate-12 transition-transform"></i>
+            <span>Read 3D Flipbook</span>
+          </button>
+          
+          <button onclick="downloadActiveBook()" class="flex items-center justify-center gap-2 bg-transparent text-bookDark border border-bookDark hover:bg-bookDark hover:text-bookCream px-8 py-4 rounded-full font-medium tracking-wide transition-all transform hover:-translate-y-0.5">
+            <i data-lucide="download" class="w-5 h-5"></i>
+            <span>Download PDF</span>
+          </button>
+        </div>
+      </div>
+      <!-- 3D Book Cover Interaction (Right) -->
+      <div class="lg:col-span-5 flex justify-center items-center py-8">
+        <div class="book-wrap cursor-pointer" id="3d-book-container">
+          <div class="book-3d-cover" id="3d-book">
+            <div class="book-spine"></div>
+            <div class="book-cover-front flex flex-col justify-between p-6 text-white" style="background-image: linear-gradient(135deg, rgba(26,46,64,0.9), rgba(15,23,42,0.95)); border-left: 2px solid #C5A880;" id="hero-cover-front">
+              <div class="flex flex-col gap-1 border-b border-white/10 pb-4">
+                <p class="text-[10px] uppercase tracking-widest font-semibold text-bookGold" id="cover-top-category">Engineering</p>
+                <h3 class="font-serif text-2xl font-bold leading-tight" id="cover-title">The Chronicles of Antigravity</h3>
+              </div>
+              <div class="flex flex-col items-center justify-center py-12">
+                <i data-lucide="orbit" class="w-16 h-16 text-bookGold animate-pulse"></i>
+              </div>
+              <div class="flex justify-between items-end border-t border-white/10 pt-4">
+                <div>
+                  <p class="text-[9px] uppercase text-white/50 tracking-wider">Author</p>
+                  <p class="text-xs font-serif text-bookGold font-bold" id="cover-author">A. G. Rider</p>
+                </div>
+                <div class="w-6 h-6 rounded-full border border-bookGold/30 flex items-center justify-center bg-white/5">
+                  <span class="text-[8px] font-bold text-bookGold">AGP</span>
+                </div>
+              </div>
+            </div>
+            <div class="book-cover-back flex flex-col items-center justify-center p-6 text-white/40 text-center">
+              <p class="font-serif italic text-sm">"Pushing boundaries past gravity."</p>
+              <p class="text-xs mt-12 text-bookGold/40 font-bold uppercase tracking-wider">Antigravity Press</p>
+            </div>
+            <div class="book-pages-right"></div>
+          </div>
+        </div>
+      </div>
+      
+    </div>
+  </section>
+  <!-- About The Book Section -->
+  <section id="about" class="py-20 bg-slate-100/50 border-y border-bookDark/5">
+    <div class="max-w-7xl mx-auto px-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+        <div>
+          <h2 class="font-serif text-3xl sm:text-4xl font-bold text-bookDark mb-6">About the Book</h2>
+          <p class="text-slate-600 mb-6 leading-relaxed">
+            Writing with both engineering rigor and philosophical vision, the author unpacks what it means to build scalable systems in the modern cloud environment, exploring real-world architectural design, asynchronous task loops, and the concepts underlying autonomous micro-agents.
+          </p>
+          <div class="space-y-4">
+            <div class="flex items-start gap-4">
+              <span class="p-2 bg-bookGold/25 rounded-lg text-bookGoldDark mt-1">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <h4 class="font-bold text-bookDark mb-0.5">High Performance Patterns</h4>
+                <p class="text-slate-500 text-sm">Discover how to structure backend loops and queue workers to process tasks asynchronously without UI blocks.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <span class="p-2 bg-bookGold/25 rounded-lg text-bookGoldDark mt-1">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <h4 class="font-bold text-bookDark mb-0.5">3D & Interactive Experiences</h4>
+                <p class="text-slate-500 text-sm">Understand structural layout styling techniques, perspective depth matrices, and responsive canvas sizing.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-4">
+              <span class="p-2 bg-bookGold/25 rounded-lg text-bookGoldDark mt-1">
+                <i data-lucide="check-circle" class="w-5 h-5"></i>
+              </span>
+              <div>
+                <h4 class="font-bold text-bookDark mb-0.5">State Management Design</h4>
+                <p class="text-slate-500 text-sm">Learn modern strategies to manage large binary blobs inside IndexedDB and structure clean persistent state layers.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="relative rounded-2xl overflow-hidden shadow-2xl h-[400px] flex items-center justify-center bg-bookDark">
+          <div class="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-overlay" style="background-image: url('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=1000');"></div>
+          <div class="z-10 p-8 text-center text-white max-w-sm">
+            <i data-lucide="quote" class="w-10 h-10 text-bookGold mx-auto mb-4 opacity-80"></i>
+            <p class="font-serif italic text-lg mb-4">
+              "The design is not just what it looks like and feels like. Design is how it works."
+            </p>
+            <p class="text-xs uppercase tracking-widest text-bookGold font-semibold">Steve Jobs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- Testimonials Section -->
+  <section id="testimonials" class="py-20 max-w-7xl mx-auto px-6">
+    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-bookDark text-center mb-4">Reviews & Reader Reviews</h2>
+    <p class="text-slate-500 text-center max-w-md mx-auto mb-12">Hear what tech leads, designers, and developers from all over the world are saying about this book.</p>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      
+      <!-- Card 1 -->
+      <div class="bg-bookPaper p-8 rounded-xl border border-bookDark/5 shadow-md flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-1 text-bookGold mb-4">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+          </div>
+          <p class="text-slate-600 italic mb-6 leading-relaxed">
+            "A masterclass in interface construction and backend persistence. The section on client-side IndexedDB architectures completely changed how I think about building offline-first PWA products."
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center font-bold text-slate-700">SR</div>
+          <div>
+            <h5 class="font-bold text-sm text-bookDark">Sarah Ramirez</h5>
+            <p class="text-xs text-slate-400">Principal Engineer, Velo Tech</p>
+          </div>
+        </div>
+      </div>
+      <!-- Card 2 -->
+      <div class="bg-bookPaper p-8 rounded-xl border border-bookDark/5 shadow-md flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-1 text-bookGold mb-4">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+          </div>
+          <p class="text-slate-600 italic mb-6 leading-relaxed">
+            "The interactive 3D components and flipbook models feel so premium. It's rare to see technical guides combine this level of educational depth with breathtaking layout aesthetics."
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center font-bold text-slate-700">DH</div>
+          <div>
+            <h5 class="font-bold text-sm text-bookDark">David H.</h5>
+            <p class="text-xs text-slate-400">Creative Lead, Pixel Craft</p>
+          </div>
+        </div>
+      </div>
+      <!-- Card 3 -->
+      <div class="bg-bookPaper p-8 rounded-xl border border-bookDark/5 shadow-md flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-1 text-bookGold mb-4">
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+            <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+          </div>
+          <p class="text-slate-600 italic mb-6 leading-relaxed">
+            "Highly practical examples. I was able to download the code patterns and configure them within minutes. Antigravity Press has set a new benchmark for publishing ebook sites."
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-slate-300 flex items-center justify-center font-bold text-slate-700">AK</div>
+          <div>
+            <h5 class="font-bold text-sm text-bookDark">Amit Kapoor</h5>
+            <p class="text-xs text-slate-400">Full Stack Lead, Zeta Devs</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- Newsletter Section -->
+  <section class="py-16 bg-bookDark text-bookCream">
+    <div class="max-w-4xl mx-auto px-6 text-center">
+      <i data-lucide="mail-open" class="w-12 h-12 text-bookGold mx-auto mb-4 animate-bounce"></i>
+      <h3 class="font-serif text-3xl font-bold mb-2">Subscribe to Future Book Releases</h3>
+      <p class="text-slate-400 mb-8 max-w-md mx-auto">Get occasional newsletters containing code assets, design libraries, and updates regarding our upcoming titles.</p>
+      
+      <form onsubmit="handleNewsletter(event)" class="flex flex-col sm:flex-row gap-3 max-w-lg mx-auto">
+        <input type="email" required placeholder="Enter your email address" class="flex-grow px-5 py-3.5 rounded-full bg-slate-800 border border-white/10 text-white placeholder-slate-500 focus:outline-none focus:border-bookGold focus:ring-1 focus:ring-bookGold text-sm">
+        <button type="submit" class="bg-bookGold hover:bg-bookGoldDark text-bookDark font-bold px-8 py-3.5 rounded-full transition-all text-sm shrink-0 whitespace-nowrap">
+          Join Newsletter
+        </button>
+      </form>
+    </div>
+  </section>
+  <!-- Contact Section -->
+  <section id="contact" class="py-20 max-w-3xl mx-auto px-6">
+    <h2 class="font-serif text-3xl sm:text-4xl font-bold text-bookDark text-center mb-2">Inquire & Contact</h2>
+    <p class="text-slate-500 text-center mb-10 max-w-sm mx-auto">Have questions about translations, bulk book distribution, or speaker opportunities? Send us a message.</p>
+    
+    <form onsubmit="handleContact(event)" class="space-y-6 bg-bookPaper p-8 rounded-xl border border-bookDark/5 shadow-lg">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+          <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-2">Your Name</label>
+          <input type="text" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:border-bookGold focus:ring-1 focus:ring-bookGold bg-bookCream/30">
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-2">Email Address</label>
+          <input type="email" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:border-bookGold focus:ring-1 focus:ring-bookGold bg-bookCream/30">
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-2">Subject</label>
+        <input type="text" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:border-bookGold focus:ring-1 focus:ring-bookGold bg-bookCream/30">
+      </div>
+      <div>
+        <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-2">Message</label>
+        <textarea rows="5" required class="w-full px-4 py-3 rounded-lg border border-slate-200 focus:outline-none focus:border-bookGold focus:ring-1 focus:ring-bookGold bg-bookCream/30 resize-none"></textarea>
+      </div>
+      
+      <button type="submit" class="w-full bg-bookDark text-bookCream hover:bg-bookGoldDark py-4 rounded-lg font-medium transition-all shadow-md">
+        Send Inquiry
+      </button>
+    </form>
+  </section>
+  <!-- Footer -->
+  <footer class="bg-slate-900 text-slate-400 py-12 px-6 border-t border-white/5">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+      <div class="flex items-center gap-2 font-serif text-xl font-bold text-white tracking-tight">
+        <span class="p-1 bg-white text-slate-900 rounded flex items-center justify-center">
+          <i data-lucide="book-open" class="w-4 h-4"></i>
+        </span>
+        Antigravity<span class="text-bookGold">Press</span>
+      </div>
+      
+      <!-- Social Shares -->
+      <div class="flex items-center gap-4">
+        <a href="https://twitter.com" target="_blank" class="p-2 bg-slate-800 hover:bg-bookGold hover:text-slate-900 rounded-full transition-colors" aria-label="Share on Twitter">
+          <i data-lucide="twitter" class="w-4 h-4"></i>
+        </a>
+        <a href="https://facebook.com" target="_blank" class="p-2 bg-slate-800 hover:bg-bookGold hover:text-slate-900 rounded-full transition-colors" aria-label="Share on Facebook">
+          <i data-lucide="facebook" class="w-4 h-4"></i>
+        </a>
+        <a href="https://linkedin.com" target="_blank" class="p-2 bg-slate-800 hover:bg-bookGold hover:text-slate-900 rounded-full transition-colors" aria-label="Share on LinkedIn">
+          <i data-lucide="linkedin" class="w-4 h-4"></i>
+        </a>
+      </div>
+      <p class="text-xs">
+        &copy; 2026 Antigravity Press. All rights reserved.
+      </p>
+    </div>
+  </footer>
+  <!-- Admin Login Modal -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="bg-bookPaper p-8 rounded-xl shadow-2xl border border-bookDark/15 max-w-sm w-full mx-4 relative transform scale-95 transition-transform duration-300" id="admin-login-card">
+      <button onclick="closeAdminModal()" class="absolute top-4 right-4 text-slate-400 hover:text-bookDark">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      
+      <div class="text-center mb-6">
+        <div class="w-12 h-12 rounded-full bg-bookGold/15 text-bookGoldDark flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <h4 class="font-serif text-2xl font-bold text-bookDark">Admin Authentication</h4>
+        <p class="text-xs text-slate-400 mt-1">Provide credentials to enter control dashboard</p>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1">Username</label>
+          <input type="text" id="admin-username" required class="w-full px-4 py-2.5 rounded border border-slate-200 bg-bookCream/30 focus:outline-none focus:border-bookGold">
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1">Password</label>
+          <input type="password" id="admin-password" required class="w-full px-4 py-2.5 rounded border border-slate-200 bg-bookCream/30 focus:outline-none focus:border-bookGold">
+        </div>
+        <button type="submit" class="w-full bg-bookDark text-bookCream hover:bg-bookGoldDark py-3 rounded font-medium mt-2 shadow transition-all">
+          Access Panel
+        </button>
+      </form>
+      <div class="mt-4 text-center">
+        <p class="text-[10px] text-slate-400">Demo Login: <span class="font-mono text-slate-500 font-semibold">admin</span> / <span class="font-mono text-slate-500 font-semibold">admin123</span></p>
+      </div>
+    </div>
+  </div>
+  <!-- Admin Control Dashboard Modal -->
+  <div id="admin-dashboard-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 opacity-0 pointer-events-none transition-all duration-300">
+    <div class="bg-bookPaper p-8 rounded-xl shadow-2xl border border-bookDark/15 max-w-2xl w-full mx-4 relative transform scale-95 transition-transform duration-300 overflow-y-auto max-h-[90vh]" id="admin-dashboard-card">
+      <button onclick="closeAdminDashboard()" class="absolute top-4 right-4 text-slate-400 hover:text-bookDark">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-3 border-b border-bookDark/10 pb-4 mb-6">
+        <span class="p-2 bg-bookDark text-bookCream rounded-lg">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </span>
+        <div>
+          <h4 class="font-serif text-2xl font-bold text-bookDark">Book Control Center</h4>
+          <p class="text-xs text-slate-400">Publish new books, adjust metadata, and replace source PDFs</p>
+        </div>
+      </div>
+      <form onsubmit="handleBookUpload(event)" class="space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <div>
+            <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Book Title</label>
+            <input type="text" id="upload-title" required class="w-full px-4 py-2.5 rounded border border-slate-200 focus:outline-none focus:border-bookGold">
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Author Name</label>
+            <input type="text" id="upload-author" required class="w-full px-4 py-2.5 rounded border border-slate-200 focus:outline-none focus:border-bookGold">
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div>
+            <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Category</label>
+            <input type="text" id="upload-category" required placeholder="e.g. Science, Philosophy" class="w-full px-4 py-2.5 rounded border border-slate-200 focus:outline-none focus:border-bookGold">
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Page Count</label>
+            <input type="number" id="upload-pages" required min="1" class="w-full px-4 py-2.5 rounded border border-slate-200 focus:outline-none focus:border-bookGold">
+          </div>
+          <div>
+            <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Cover Image (Optional)</label>
+            <input type="file" id="upload-cover-file" accept="image/*" class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-bookDark hover:file:bg-slate-200">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs uppercase tracking-widest font-bold text-slate-400 mb-1.5">Description / Tagline</label>
+          <textarea id="upload-desc" rows="3" required class="w-full px-4 py-2.5 rounded border border-slate-200 focus:outline-none focus:border-bookGold resize-none"></textarea>
+        </div>
+        <div class="border-2 border-dashed border-slate-200 hover:border-bookGold rounded-xl p-6 transition-all relative">
+          <input type="file" id="upload-pdf" accept=".pdf" required class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onchange="updatePDFFileLabel(this)">
+          <div class="text-center" id="pdf-drag-info">
+            <i data-lucide="file-text" class="w-10 h-10 text-slate-300 mx-auto mb-2" id="pdf-icon"></i>
+            <p class="text-sm font-bold text-bookDark" id="pdf-label-text">Select Book PDF File</p>
+            <p class="text-xs text-slate-400 mt-1">Accepts PDF format only (Max 25MB recommended)</p>
+          </div>
+        </div>
+        <div class="flex gap-4">
+          <button type="button" onclick="closeAdminDashboard()" class="w-1/3 border border-slate-200 hover:bg-slate-100 text-bookDark py-3 rounded font-medium transition-all">
+            Cancel
+          </button>
+          <button type="submit" class="w-2/3 bg-bookDark text-bookCream hover:bg-bookGoldDark py-3 rounded font-medium shadow-md transition-all">
+            Publish Book
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <!-- 3D Reader Modal Overlay -->
+  <div id="reader-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 opacity-0 pointer-events-none transition-all duration-300">
+    
+    <!-- Reader Controls Top -->
+    <div class="absolute top-0 left-0 w-full p-4 flex items-center justify-between z-50 text-white border-b border-white/5 bg-slate-950/70 backdrop-blur-md">
+      <div class="flex items-center gap-3">
+        <button onclick="closeReader()" class="p-2 hover:bg-white/10 rounded-full transition-colors" aria-label="Close reader">
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+        <div>
+          <h3 class="font-serif text-sm font-bold tracking-tight text-white" id="reader-book-title">The Chronicles of Antigravity</h3>
+          <p class="text-[10px] text-white/50" id="reader-book-author">By A. G. Rider</p>
+        </div>
+      </div>
+      
+      <div class="flex items-center gap-2">
+        <button onclick="zoomOut()" class="p-2 hover:bg-white/10 rounded-full transition-colors hidden md:block" aria-label="Zoom Out">
+          <i data-lucide="zoom-out" class="w-5 h-5"></i>
+        </button>
+        <button onclick="zoomIn()" class="p-2 hover:bg-white/10 rounded-full transition-colors hidden md:block" aria-label="Zoom In">
+          <i data-lucide="zoom-in" class="w-5 h-5"></i>
+        </button>
+        <span class="text-xs text-white/70 px-3 py-1 bg-white/5 rounded-full font-mono" id="reader-page-indicator">Page -- / --</span>
+      </div>
+    </div>
+    <!-- 3D Reader Presentation Area (Desktop/Tablet) -->
+    <div class="hidden md:flex flex-col items-center justify-center w-full h-full pt-20 pb-16 reader-perspective" id="desktop-reader-view">
+      
+      <div class="flipbook-container" id="flipbook">
+        <div class="hardcover-back"></div>
+        <!-- Sheets will be injected here dynamically -->
+        <div class="hardcover-front"></div>
+      </div>
+    </div>
+    <!-- Mobile Scroll Reader Area (Alternative Mobile View) -->
+    <div class="md:hidden flex flex-col w-full h-full pt-20 pb-16 overflow-y-auto px-4 gap-6" id="mobile-reader-view">
+      <!-- Mobile scroll pages will be injected here dynamically -->
+    </div>
+    <!-- Navigation Buttons (Desktop Only) -->
+    <button onclick="flipPrev()" class="absolute left-6 top-1/2 -translate-y-1/2 p-3 bg-white/5 hover:bg-white/15 border border-white/10 text-white rounded-full transition-all hidden md:block" aria-label="Previous Page">
+      <i data-lucide="chevron-left" class="w-6 h-6"></i>
+    </button>
+    <button onclick="flipNext()" class="absolute right-6 top-1/2 -translate-y-1/2 p-3 bg-white/5 hover:bg-white/15 border border-white/10 text-white rounded-full transition-all hidden md:block" aria-label="Next Page">
+      <i data-lucide="chevron-right" class="w-6 h-6"></i>
+    </button>
+    <!-- Mobile Bottom Swipe Hint -->
+    <div class="absolute bottom-4 left-0 w-full text-center text-[10px] text-white/40 pointer-events-none md:hidden">
+      Scroll vertically to read the book
+    </div>
+  </div>
+  <!-- Toast Notifications Container -->
+  <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+  <!-- Application Logic Scripts -->
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+    // Sticky Header Logic
+    window.addEventListener('scroll', () => {
+      const navbar = document.getElementById('navbar');
+      if (window.scrollY > 30) {
+        navbar.classList.add('glass', 'shadow-md', 'border-bookDark/5');
+        navbar.classList.remove('border-transparent');
+      } else {
+        navbar.classList.remove('glass', 'shadow-md', 'border-bookDark/5');
+        navbar.classList.add('border-transparent');
+      }
+    });
+    // Mobile Navbar Menu Toggle
+    function toggleMobileMenu() {
+      const mobileMenu = document.getElementById('mobile-menu');
+      const menuIcon = document.getElementById('menu-icon');
+      
+      if (mobileMenu.classList.contains('hidden')) {
+        mobileMenu.classList.remove('hidden');
+        menuIcon.setAttribute('data-lucide', 'x');
+      } else {
+        mobileMenu.classList.add('hidden');
+        menuIcon.setAttribute('data-lucide', 'menu');
+      }
+      lucide.createIcons();
+    }
+    // 3D Cover Mouse Tilting Animation
+    const bookContainer = document.getElementById('3d-book-container');
+    const book3d = document.getElementById('3d-book');
+    if (bookContainer && book3d) {
+      bookContainer.addEventListener('mousemove', (e) => {
+        const rect = bookContainer.getBoundingClientRect();
+        const x = e.clientX - rect.left - rect.width / 2;
+        const y = e.clientY - rect.top - rect.height / 2;
+        
+        // Map movements to degree rotations
+        const factorY = 30; // Max rotation angle on Y
+        const factorX = 20; // Max rotation angle on X
+        const rotateY = (x / (rect.width / 2)) * factorY;
+        const rotateX = -(y / (rect.height / 2)) * factorX;
+        
+        book3d.style.transform = `rotateX(${rotateX + 10}deg) rotateY(${rotateY - 20}deg) scale(1.05)`;
+      });
+      bookContainer.addEventListener('mouseleave', () => {
+        book3d.style.transform = `rotateX(10deg) rotateY(-20deg) scale(1)`;
+      });
+    }
+    // Interactive Toast Notification
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `flex items-center gap-3 px-5 py-4 rounded-xl shadow-2xl text-sm font-semibold pointer-events-auto border transform translate-y-4 opacity-0 transition-all duration-300 ${
+        type === 'success' 
+          ? 'bg-slate-900 border-white/10 text-white' 
+          : 'bg-red-950 border-red-500/20 text-red-200'
+      }`;
+      const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+      const iconColor = type === 'success' ? 'text-bookGold' : 'text-red-400';
+      toast.innerHTML = `
+        <i data-lucide="${icon}" class="w-5 h-5 ${iconColor}"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+      // Trigger animation
+      setTimeout(() => {
+        toast.classList.remove('translate-y-4', 'opacity-0');
+      }, 50);
+      // Destroy after delay
+      setTimeout(() => {
+        toast.classList.add('translate-y-4', 'opacity-0');
+        setTimeout(() => {
+          toast.remove();
+        }, 300);
+      }, 3500);
+    }
+    // LocalStorage Contact and Newsletter forms handlers
+    function handleNewsletter(e) {
+      e.preventDefault();
+      const email = e.target.querySelector('input').value;
+      let subscribers = JSON.parse(localStorage.getItem('book_subscribers') || '[]');
+      if (!subscribers.includes(email)) {
+        subscribers.push(email);
+        localStorage.setItem('book_subscribers', JSON.stringify(subscribers));
+      }
+      showToast('Thank you for subscribing! Keep an eye on your inbox.');
+      e.target.reset();
+    }
+    function handleContact(e) {
+      e.preventDefault();
+      const name = e.target.elements[0].value;
+      const email = e.target.elements[1].value;
+      const subject = e.target.elements[2].value;
+      const message = e.target.elements[3].value;
+      let inquiries = JSON.parse(localStorage.getItem('book_inquiries') || '[]');
+      inquiries.push({ name, email, subject, message, date: new Date().toISOString() });
+      localStorage.setItem('book_inquiries', JSON.stringify(inquiries));
+      showToast('Your message has been sent successfully. We will get back to you soon!');
+      e.target.reset();
+    }
+    // File Drag/Input styling helper
+    function updatePDFFileLabel(input) {
+      const dragInfo = document.getElementById('pdf-drag-info');
+      const icon = document.getElementById('pdf-icon');
+      const label = document.getElementById('pdf-label-text');
+      
+      if (input.files && input.files[0]) {
+        icon.classList.remove('text-slate-300');
+        icon.classList.add('text-bookGold');
+        label.innerText = `Selected: ${input.files[0].name}`;
+      } else {
+        icon.classList.add('text-slate-300');
+        icon.classList.remove('text-bookGold');
+        label.innerText = 'Select Book PDF File';
+      }
+    }
+    // ----------------------------------------------------
+    // INDEXEDDB DATA BASE LAYER
+    // ----------------------------------------------------
+    let db;
+    const DB_NAME = 'BookDatabase';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'books';
+    let activeBook = null;
+    function initDatabase() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, DB_VERSION);
+        request.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+          }
+        };
+        request.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        request.onerror = (e) => {
+          reject(e.target.error);
+        };
+      });
+    }
+    // Seed default book
+    async function seedDefaultBookIfEmpty() {
+      const transaction = db.transaction([STORE_NAME], 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      const countRequest = store.count();
+      return new Promise((resolve) => {
+        countRequest.onsuccess = async () => {
+          if (countRequest.result === 0) {
+            // Seed defaults
+            const samplePages = [
+              { title: "Introduction", content: "Welcome to The Chronicles of Antigravity. This book is a deep dive into the world of interface design and engineering boundaries. We will explore user interface mechanics, 3D layouts, state loops, and complex workflows." },
+              { title: "Chapter 1: The Design Space", content: "Design is more than aesthetics. It represents a systematic solution to visual communication. A beautiful layout grabs attention, but logic and spacing secure engagement. Use margins, vertical rhythm, and contrast grids to establish focus." },
+              { title: "Chapter 2: Interactive Realism", content: "To make an app feel alive, we implement interactions that reference the material world. Shadows cast by dynamic light sources, physical responses on hover, and smooth spring-like translations align our digital space with human spatial intuition." },
+              { title: "Chapter 3: Mobile Adaptations", content: "A great design scales seamlessly. While a wide desktop view accommodates double page page-flip spreads, a smartphone viewport requires singular cards, clean vertical tracks, large hit targets, and high contrast text." },
+              { title: "Chapter 4: Offline States", content: "Persisting complex binary blobs (such as document PDFs) inside client databases turns single visits into recurrent, premium user experiences. Utilize IndexedDB for file transactions and localStorage for configurations." },
+              { title: "Chapter 5: Closing Notes", content: "The horizon of modern agentic coding is shifting. We build tools that make human experiences delightful, engaging, and powerful. Explore, design, build, and never stop experimenting." }
+            ];
+            const defaultBook = {
+              title: "The Chronicles of Antigravity",
+              author: "A. G. Rider",
+              category: "Engineering",
+              description: "Embark on a mind-bending journey exploring physical laws, computational horizons, and the boundaries of engineering. A beautifully crafted guide designed to inspire the next generation of software architects and dreamers alike.",
+              pages: 320,
+              coverUrl: 'cover.jpg', // Local copy we created
+              samplePages: samplePages,
+              pdfBlob: null, // No PDF uploaded for default yet
+              downloadCount: 42,
+              createdAt: new Date().toISOString()
+            };
+            store.add(defaultBook);
+            transaction.oncomplete = () => {
+              resolve();
+            };
+          } else {
+            resolve();
+          }
+        };
+      });
+    }
+    // Load active book from IndexedDB
+    function loadLatestBook() {
+      return new Promise((resolve, reject) => {
+        const transaction = db.transaction([STORE_NAME], 'readonly');
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.openCursor(null, 'prev'); // Get latest uploaded
+        request.onsuccess = (e) => {
+          const cursor = e.target.result;
+          if (cursor) {
+            activeBook = cursor.value;
+            resolve(activeBook);
+          } else {
+            resolve(null);
+          }
+        };
+        request.onerror = (e) => {
+          reject(e.target.error);
+        };
+      });
+    }
+    // Update download count inside IndexedDB
+    function incrementDownloadCounterInDB(bookId) {
+      return new Promise((resolve) => {
+        const transaction = db.transaction([STORE_NAME], 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        const getReq = store.get(bookId);
+        getReq.onsuccess = () => {
+          const data = getReq.result;
+          if (data) {
+            data.downloadCount = (data.downloadCount || 0) + 1;
+            store.put(data);
+          }
+          resolve(data);
+        };
+      });
+    }
+    // Render active book details to the DOM
+    function renderBookDetails(book) {
+      if (!book) return;
+      document.title = `${book.title} - 3D Book Showcase`;
+      document.getElementById('hero-title').innerText = book.title;
+      document.getElementById('hero-author').innerText = `By ${book.author}`;
+      document.getElementById('hero-desc').innerText = book.description;
+      
+      document.getElementById('stat-pages').innerText = book.pages;
+      document.getElementById('stat-downloads').innerText = book.downloadCount || 0;
+      document.getElementById('stat-category').innerText = book.category;
+      // Update interactive cover front
+      document.getElementById('cover-title').innerText = book.title;
+      document.getElementById('cover-author').innerText = book.author;
+      document.getElementById('cover-top-category').innerText = book.category;
+      // Render cover images if they exist
+      const frontCover = document.getElementById('hero-cover-front');
+      if (book.coverDataUrl) {
+        frontCover.style.backgroundImage = `linear-gradient(135deg, rgba(26,46,64,0.7), rgba(15,23,42,0.85)), url(${book.coverDataUrl})`;
+      } else if (book.coverUrl) {
+        frontCover.style.backgroundImage = `linear-gradient(135deg, rgba(26,46,64,0.7), rgba(15,23,42,0.85)), url(${book.coverUrl})`;
+      } else {
+        frontCover.style.backgroundImage = `linear-gradient(135deg, rgba(26,46,64,0.9), rgba(15,23,42,0.95))`;
+      }
+    }
+    // Trigger PDF download
+    function downloadActiveBook() {
+      if (!activeBook) {
+        showToast('No book loaded to download.', 'error');
+        return;
+      }
+      if (activeBook.pdfBlob) {
+        const url = URL.createObjectURL(activeBook.pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${activeBook.title.replace(/\s+/g, '_')}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } else {
+        // Fallback for default book (creates a text file simulation of PDF since no PDF file was uploaded)
+        let textContent = `BOOK TITLE: ${activeBook.title}\nAUTHOR: ${activeBook.author}\n\n`;
+        activeBook.samplePages.forEach(p => {
+          textContent += `${p.title.toUpperCase()}\n------------------------\n${p.content}\n\n`;
+        });
+        const blob = new Blob([textContent], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${activeBook.title.replace(/\s+/g, '_')}_Chapters.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+      // Increment local count
+      incrementDownloadCounterInDB(activeBook.id).then(updatedBook => {
+        if (updatedBook) {
+          activeBook = updatedBook;
+          renderBookDetails(activeBook);
+          showToast('Your download has started successfully!');
+        }
+      });
+    }
+    // ----------------------------------------------------
+    // ADMIN SIGN-IN & DASHBOARD HANDLERS
+    // ----------------------------------------------------
+    function openAdminModal() {
+      const modal = document.getElementById('admin-login-modal');
+      const card = document.getElementById('admin-login-card');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+    }
+    function closeAdminModal() {
+      const modal = document.getElementById('admin-login-modal');
+      const card = document.getElementById('admin-login-card');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-100');
+      card.classList.add('scale-95');
+      document.getElementById('admin-username').value = '';
+      document.getElementById('admin-password').value = '';
+    }
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById('admin-username').value;
+      const pass = document.getElementById('admin-password').value;
+      if (user === 'admin' && pass === 'admin123') {
+        closeAdminModal();
+        showToast('Login successful! Opening dashboard.');
+        setTimeout(openAdminDashboard, 400);
+      } else {
+        showToast('Invalid credentials. Please check details.', 'error');
+      }
+    }
+    function openAdminDashboard() {
+      const modal = document.getElementById('admin-dashboard-modal');
+      const card = document.getElementById('admin-dashboard-card');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-95');
+      card.classList.add('scale-100');
+      // Autofill fields based on active book to make editing convenient
+      if (activeBook) {
+        document.getElementById('upload-title').value = activeBook.title;
+        document.getElementById('upload-author').value = activeBook.author;
+        document.getElementById('upload-category').value = activeBook.category;
+        document.getElementById('upload-pages').value = activeBook.pages;
+        document.getElementById('upload-desc').value = activeBook.description;
+      }
+    }
+    function closeAdminDashboard() {
+      const modal = document.getElementById('admin-dashboard-modal');
+      const card = document.getElementById('admin-dashboard-card');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      card.classList.remove('scale-100');
+      card.classList.add('scale-95');
+    }
+    function handleBookUpload(e) {
+      e.preventDefault();
+      const title = document.getElementById('upload-title').value;
+      const author = document.getElementById('upload-author').value;
+      const category = document.getElementById('upload-category').value;
+      const pages = parseInt(document.getElementById('upload-pages').value);
+      const description = document.getElementById('upload-desc').value;
+      
+      const pdfFile = document.getElementById('upload-pdf').files[0];
+      const coverFile = document.getElementById('upload-cover-file').files[0];
+      if (!pdfFile) {
+        showToast('Please select a PDF file for the book.', 'error');
+        return;
+      }
+      // Read files
+      const reader = new FileReader();
+      const coverReader = new FileReader();
+      const newBook = {
+        title,
+        author,
+        category,
+        description,
+        pages,
+        downloadCount: 0,
+        createdAt: new Date().toISOString()
+      };
+      const saveBookToDB = () => {
+        const transaction = db.transaction([STORE_NAME], 'readwrite');
+        const store = transaction.objectStore(STORE_NAME);
+        store.add(newBook);
+        
+        transaction.oncomplete = () => {
+          showToast('Book published successfully!');
+          closeAdminDashboard();
+          loadLatestBook().then(book => {
+            renderBookDetails(book);
+          });
+        };
+      };
+      // Read Cover image if chosen
+      if (coverFile) {
+        coverReader.onload = () => {
+          newBook.coverDataUrl = coverReader.result;
+          
+          // Then read PDF file
+          reader.onload = () => {
+            newBook.pdfBlob = new Blob([reader.result], { type: 'application/pdf' });
+            saveBookToDB();
+          };
+          reader.readAsArrayBuffer(pdfFile);
+        };
+        coverReader.readAsDataURL(coverFile);
+      } else {
+        // Read PDF directly
+        reader.onload = () => {
+          newBook.pdfBlob = new Blob([reader.result], { type: 'application/pdf' });
+          saveBookToDB();
+        };
+        reader.readAsArrayBuffer(pdfFile);
+      }
+    }
+    // ----------------------------------------------------
+    // 3D FLIPBOOK READER & MOBILE READER LOGIC
+    // ----------------------------------------------------
+    let currentPage = 1;
+    let totalPages = 0;
+    let bookSheets = [];
+    let zoomLevel = 1.0;
+    let pdfDocumentInstance = null;
+    let pageCanvasCache = {};
+    function openReader() {
+      if (!activeBook) {
+        showToast('No active book to read.', 'error');
+        return;
+      }
+      const modal = document.getElementById('reader-modal');
+      modal.classList.remove('opacity-0', 'pointer-events-none');
+      
+      document.getElementById('reader-book-title').innerText = activeBook.title;
+      document.getElementById('reader-book-author').innerText = `By ${activeBook.author}`;
+      currentPage = 1;
+      pageCanvasCache = {};
+      
+      // Determine viewport and set up layout
+      if (window.innerWidth < 768) {
+        setupMobileReader();
+      } else {
+        setupDesktop3DReader();
+      }
+    }
+    function closeReader() {
+      const modal = document.getElementById('reader-modal');
+      modal.classList.add('opacity-0', 'pointer-events-none');
+      
+      // Clean memory references
+      pdfDocumentInstance = null;
+      pageCanvasCache = {};
+      
+      const flipbook = document.getElementById('flipbook');
+      // Remove sheets except hardcover front & back covers
+      const sheets = flipbook.querySelectorAll('.flipbook-sheet');
+      sheets.forEach(s => s.remove());
+    }
+    // Build Desktop 3D Flipbook structure
+    async function setupDesktop3DReader() {
+      const flipbook = document.getElementById('flipbook');
+      const indicator = document.getElementById('reader-page-indicator');
+      
+      // Clear old sheets
+      const sheets = flipbook.querySelectorAll('.flipbook-sheet');
+      sheets.forEach(s => s.remove());
+      if (activeBook.pdfBlob) {
+        // Load PDF using PDF.js
+        indicator.innerText = 'Loading PDF...';
+        try {
+          const arrayBuffer = await activeBook.pdfBlob.arrayBuffer();
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+          
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          pdfDocumentInstance = await loadingTask.promise;
+          totalPages = pdfDocumentInstance.numPages;
+        } catch (err) {
+          console.error("PDF loading error: ", err);
+          showToast('Failed to parse PDF file. Falling back to text mode.', 'error');
+          pdfDocumentInstance = null;
+        }
+      }
+      if (!pdfDocumentInstance) {
+        // Fallback for seeded textbook pages
+        totalPages = activeBook.samplePages.length;
+      }
+      // Sheets math: N pages means Math.ceil(N / 2) sheets.
+      // E.g., if totalPages = 6: Sheet 1 (Pages 1 & 2), Sheet 2 (Pages 3 & 4), Sheet 3 (Pages 5 & 6)
+      const numSheets = Math.ceil(totalPages / 2);
+      bookSheets = [];
+      const coverFront = flipbook.querySelector('.hardcover-front');
+      const coverBack = flipbook.querySelector('.hardcover-back');
+      
+      // Reset cover status
+      coverFront.style.transform = 'rotateY(0deg)';
+      coverFront.style.zIndex = '100';
+      for (let s = 1; s <= numSheets; s++) {
+        const sheet = document.createElement('div');
+        sheet.className = 'flipbook-sheet';
+        // Assign layered z-indexes (earlier pages sit on top)
+        sheet.style.zIndex = `${numSheets - s + 1}`;
+        sheet.style.transform = 'rotateY(0deg)';
+        const frontPageNum = (s - 1) * 2 + 1;
+        const backPageNum = (s - 1) * 2 + 2;
+        sheet.innerHTML = `
+          <div class="sheet-face sheet-front flex flex-col p-8 select-none" id="page-face-${frontPageNum}">
+            <div class="shadow-fold"></div>
+            <div class="page-content-wrapper flex flex-col h-full justify-between">
+              <div class="text-center text-[10px] text-slate-400 uppercase tracking-wider font-semibold border-b pb-2 mb-4">${activeBook.title}</div>
+              <div class="flex-grow flex flex-col justify-center items-center text-slate-700" id="content-body-${frontPageNum}">
+                <div class="animate-pulse flex space-y-4 flex-col w-full">
+                  <div class="h-4 bg-slate-200 rounded w-2/3 mx-auto"></div>
+                  <div class="h-3 bg-slate-200 rounded w-full"></div>
+                  <div class="h-3 bg-slate-200 rounded w-5/6 mx-auto"></div>
+                </div>
+              </div>
+              <div class="text-center text-xs font-mono font-semibold text-slate-400 pt-2 border-t mt-4">${frontPageNum}</div>
+            </div>
+          </div>
+          <div class="sheet-face sheet-back flex flex-col p-8 select-none" id="page-face-${backPageNum}">
+            <div class="shadow-fold"></div>
+            <div class="page-content-wrapper flex flex-col h-full justify-between">
+              <div class="text-center text-[10px] text-slate-400 uppercase tracking-wider font-semibold border-b pb-2 mb-4">${activeBook.title}</div>
+              <div class="flex-grow flex flex-col justify-center items-center text-slate-700" id="content-body-${backPageNum}">
+                ${backPageNum <= totalPages ? `
+                <div class="animate-pulse flex space-y-4 flex-col w-full">
+                  <div class="h-4 bg-slate-200 rounded w-2/3 mx-auto"></div>
+                  <div class="h-3 bg-slate-200 rounded w-full"></div>
+                  <div class="h-3 bg-slate-200 rounded w-5/6 mx-auto"></div>
+                </div>` : '<div class="text-slate-300 italic text-sm">End of Book</div>'}
+              </div>
+              <div class="text-center text-xs font-mono font-semibold text-slate-400 pt-2 border-t mt-4">${backPageNum <= totalPages ? backPageNum : ''}</div>
+            </div>
+          </div>
+        `;
+        // Inject sheets before hardcover front cover
+        flipbook.insertBefore(sheet, coverFront);
+        bookSheets.push(sheet);
+      }
+      updatePageSpread();
+    }
+    // Adapt to Mobile (vertical scrolling view)
+    async function setupMobileReader() {
+      const mobileView = document.getElementById('mobile-reader-view');
+      mobileView.innerHTML = '<div class="text-white text-center py-8 flex flex-col items-center gap-2"><i data-lucide="loader-2" class="w-8 h-8 animate-spin text-bookGold"></i><span>Loading book pages...</span></div>';
+      lucide.createIcons();
+      if (activeBook.pdfBlob && !pdfDocumentInstance) {
+        try {
+          const arrayBuffer = await activeBook.pdfBlob.arrayBuffer();
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+          const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+          pdfDocumentInstance = await loadingTask.promise;
+          totalPages = pdfDocumentInstance.numPages;
+        } catch (e) {
+          pdfDocumentInstance = null;
+        }
+      }
+      if (!pdfDocumentInstance) {
+        totalPages = activeBook.samplePages.length;
+      }
+      mobileView.innerHTML = '';
+      document.getElementById('reader-page-indicator').innerText = `Total Pages: ${totalPages}`;
+      // Loop and load all pages dynamically
+      for (let p = 1; p <= totalPages; p++) {
+        const pageCard = document.createElement('div');
+        pageCard.className = 'w-full min-h-[450px] bg-bookPaper rounded-xl p-6 shadow-xl flex flex-col justify-between border border-white/10';
+        pageCard.id = `mobile-page-card-${p}`;
+        pageCard.innerHTML = `
+          <div class="flex flex-col h-full justify-between flex-grow">
+            <div class="text-center text-[9px] text-slate-400 uppercase tracking-widest font-semibold pb-2 border-b border-slate-100">${activeBook.title}</div>
+            <div class="flex-grow flex flex-col justify-center items-center py-8 text-slate-700 leading-relaxed font-sans" id="mobile-body-${p}">
+              <div class="w-full flex flex-col space-y-3">
+                <div class="h-4 bg-slate-200 rounded w-1/2"></div>
+                <div class="h-3 bg-slate-200 rounded w-full"></div>
+                <div class="h-3 bg-slate-200 rounded w-full"></div>
+                <div class="h-3 bg-slate-200 rounded w-4/5"></div>
+              </div>
+            </div>
+            <div class="text-center text-xs font-mono font-bold text-slate-400 pt-2 border-t border-slate-100">${p}</div>
+          </div>
+        `;
+        mobileView.appendChild(pageCard);
+        renderPageMobile(p);
+      }
+    }
+    // Render mobile content card
+    async function renderPageMobile(pageNum) {
+      const body = document.getElementById(`mobile-body-${pageNum}`);
+      
+      if (pdfDocumentInstance) {
+        try {
+          const page = await pdfDocumentInstance.getPage(pageNum);
+          const viewport = page.getViewport({ scale: 1.2 });
+          const canvas = document.createElement('canvas');
+          canvas.className = 'w-full h-auto rounded shadow-sm max-w-sm';
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          
+          await page.render({ canvasContext: context, viewport }).promise;
+          body.innerHTML = '';
+          body.appendChild(canvas);
+        } catch (e) {
+          body.innerHTML = `<div class="text-red-500 text-xs">Error rendering page ${pageNum}</div>`;
+        }
+      } else {
+        // Text fallback
+        const textData = activeBook.samplePages[pageNum - 1];
+        if (textData) {
+          body.innerHTML = `
+            <h4 class="font-serif font-bold text-lg text-bookDark mb-3 self-start">${textData.title}</h4>
+            <p class="text-sm text-slate-600 text-left">${textData.content}</p>
+          `;
+        }
+      }
+    }
+    // Manage Page Rendering on Desktop (Spread View)
+    async function renderDesktopPage(pageNum) {
+      if (pageNum <= 0 || pageNum > totalPages) return;
+      
+      const body = document.getElementById(`content-body-${pageNum}`);
+      if (pageCanvasCache[pageNum]) {
+        body.innerHTML = '';
+        body.appendChild(pageCanvasCache[pageNum].cloneNode(true));
+        return;
+      }
+      if (pdfDocumentInstance) {
+        try {
+          const page = await pdfDocumentInstance.getPage(pageNum);
+          // Scale based on zoom level
+          const viewport = page.getViewport({ scale: 1.3 * zoomLevel });
+          const canvas = document.createElement('canvas');
+          canvas.className = 'max-w-full max-h-full shadow-sm rounded-sm transition-transform';
+          const context = canvas.getContext('2d');
+          canvas.height = viewport.height;
+          canvas.width = viewport.width;
+          await page.render({ canvasContext: context, viewport: viewport }).promise;
+          pageCanvasCache[pageNum] = canvas;
+          
+          body.innerHTML = '';
+          body.appendChild(canvas);
+        } catch (e) {
+          body.innerHTML = `<div class="text-red-500 text-xs font-semibold">Error rendering page ${pageNum}</div>`;
+        }
+      } else {
+        // Fallback static text pages
+        const textData = activeBook.samplePages[pageNum - 1];
+        if (textData) {
+          body.innerHTML = `
+            <div class="w-full text-left font-sans flex flex-col justify-start items-start">
+              <h4 class="font-serif font-bold text-xl text-bookDark mb-4">${textData.title}</h4>
+              <p class="text-slate-600 leading-relaxed text-sm">${textData.content}</p>
+            </div>
+          `;
+        }
+      }
+    }
+    // Flip Sheets depending on active spread page
+    function updatePageSpread() {
+      const numSheets = bookSheets.length;
+      
+      // Determine what sheet contains our active page
+      // Spread: Page 1 is Cover (right side). Pages 2-3 are spread, 4-5 are spread, etc.
+      // If currentPage = 1 (Cover): all sheets sit on the right (0 deg rotation)
+      // If currentPage = 2 or 3: Sheet 1 is rotated (-180 deg) to the left side
+      // If currentPage = 4 or 5: Sheet 1 & 2 are rotated (-180 deg) to the left side
+      const targetSheetIndex = Math.floor(currentPage / 2); // Flipped sheets count
+      const coverFront = document.getElementById('flipbook').querySelector('.hardcover-front');
+      // Flip Hardcover cover open/close
+      if (currentPage > 1) {
+        coverFront.style.transform = 'rotateY(-180deg)';
+        coverFront.style.zIndex = '1';
+      } else {
+        coverFront.style.transform = 'rotateY(0deg)';
+        coverFront.style.zIndex = '100';
+      }
+      // Loop and animate sheets
+      for (let s = 1; s <= numSheets; s++) {
+        const sheet = bookSheets[s - 1];
+        if (s <= targetSheetIndex) {
+          // Flip to left side
+          sheet.style.transform = 'rotateY(-180deg)';
+          sheet.style.zIndex = `${s}`;
+        } else {
+          // Stay on right side
+          sheet.style.transform = 'rotateY(0deg)';
+          sheet.style.zIndex = `${numSheets - s + 1}`;
+        }
+      }
+      // Load content for active pages to improve performance (lazy load active spread)
+      let activeLeft = currentPage % 2 === 0 ? currentPage : currentPage - 1;
+      let activeRight = currentPage % 2 === 0 ? currentPage + 1 : currentPage;
+      if (activeLeft > 0) renderDesktopPage(activeLeft);
+      if (activeRight <= totalPages) renderDesktopPage(activeRight);
+      // Pre-load neighbors for seamless transitions
+      if (activeLeft - 2 > 0) renderDesktopPage(activeLeft - 2);
+      if (activeRight + 2 <= totalPages) renderDesktopPage(activeRight + 2);
+      // Indicator updates
+      const indicator = document.getElementById('reader-page-indicator');
+      if (currentPage === 1) {
+        indicator.innerText = `Cover Page / ${totalPages}`;
+      } else {
+        const rightPage = activeRight <= totalPages ? activeRight : '';
+        indicator.innerText = `Pages ${activeLeft} - ${rightPage} of ${totalPages}`;
+      }
+    }
+    function flipNext() {
+      // If Cover (page 1), next spread goes to pages 2/3 (increases current page by 2)
+      // Otherwise, we jump by 2 pages.
+      if (currentPage >= totalPages) return;
+      
+      if (currentPage === 1) {
+        currentPage = 2;
+      } else {
+        currentPage += 2;
+      }
+      
+      if (currentPage > totalPages) currentPage = totalPages;
+      updatePageSpread();
+    }
+    function flipPrev() {
+      if (currentPage <= 1) return;
+      if (currentPage === 2) {
+        currentPage = 1;
+      } else {
+        currentPage -= 2;
+      }
+      updatePageSpread();
+    }
+    // Zoom Controls
+    function zoomIn() {
+      if (zoomLevel >= 1.5) return;
+      zoomLevel += 0.1;
+      pageCanvasCache = {}; // Reset cache to force re-render with higher viewport resolution
+      updatePageSpread();
+    }
+    function zoomOut() {
+      if (zoomLevel <= 0.8) return;
+      zoomLevel -= 0.1;
+      pageCanvasCache = {};
+      updatePageSpread();
+    }
+    // ----------------------------------------------------
+    // INITIALIZATION & RUNTIME
+    // ----------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      initDatabase()
+        .then(() => seedDefaultBookIfEmpty())
+        .then(() => loadLatestBook())
+        .then(book => {
+          activeBook = book;
+          renderBookDetails(activeBook);
+        })
+        .catch(err => {
+          console.error("Database initialization failed: ", err);
+          showToast('Failed to initialize local IndexedDB. E-book capabilities may be limited.', 'error');
+        });
+    });
+  </script>
+</body>
+</html>
